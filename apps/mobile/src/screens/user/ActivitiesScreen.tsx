@@ -11,7 +11,7 @@ import { speakLearner } from '../../lib/speech';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/AuthContext';
-import { PRESET_MAP } from '../../lib/activityPresets';
+import { ActivityPreset, loadActivityPresets, presetMap } from '../../lib/activities';
 import {
   NICO, TEXT_STYLE, SPACING, RADIUS, SHADOW, FONT_SIZE, FONT_WEIGHT,
   BUTTERFLY_TILES, scale,
@@ -22,6 +22,7 @@ interface ActivityItem {
   preset_key: string;
   sort_order: number;
   completed: boolean;
+  preset: ActivityPreset;   // name / emoji from activity_presets (admin-managed)
 }
 
 const NO_ACTIVITIES_MSG = "No activities yet! Ask your guardian to add some fun activities for you!";
@@ -83,16 +84,31 @@ export default function ActivitiesScreen() {
   const { activeUser } = useAuth();
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useNicoHeader(navigation);
 
   const load = useCallback(async () => {
     if (!activeUser) return;
-    const { data } = await supabase.rpc('get_user_activities_today', {
-      p_user_id: activeUser.id,
-      p_today: toLocalDateStr(new Date()),
-    });
-    setActivities((data || []) as ActivityItem[]);
+    setLoadError(false);
+    try {
+      // In parallel: today's checklist and all presets (incl. hidden ones a guardian still has selected)
+      const [{ data, error }, presets] = await Promise.all([
+        supabase.rpc('get_user_activities_today', {
+          p_user_id: activeUser.id,
+          p_today: toLocalDateStr(new Date()),
+        }),
+        loadActivityPresets(),
+      ]);
+      if (error) throw error;
+      const byKey = presetMap(presets);
+      // An activity an admin deleted has no preset any more — skip it (list and progress count)
+      setActivities(((data || []) as Omit<ActivityItem, 'preset'>[])
+        .filter(a => byKey[a.preset_key])
+        .map(a => ({ ...a, preset: byKey[a.preset_key] })));
+    } catch {
+      setLoadError(true);
+    }
     setLoading(false);
   }, [activeUser]);
 
@@ -120,6 +136,17 @@ export default function ActivitiesScreen() {
 
   if (loading) {
     return <View style={s.center}><ActivityIndicator size="large" color={NICO.primary} /></View>;
+  }
+
+  if (loadError) {
+    return (
+      <View style={s.center}>
+        <AppText style={s.errorText}>Couldn't load your activities.</AppText>
+        <TouchableOpacity style={s.retryBtn} onPress={() => { setLoading(true); load(); }} activeOpacity={0.8}>
+          <AppText style={s.retryBtnText}>Try again</AppText>
+        </TouchableOpacity>
+      </View>
+    );
   }
 
   if (activities.length === 0) {
@@ -158,8 +185,7 @@ export default function ActivitiesScreen() {
 
         {/* Activity cards */}
         {activities.map((item, idx) => {
-          const preset = PRESET_MAP[item.preset_key];
-          if (!preset) return null;
+          const preset = item.preset;
           const tile = BUTTERFLY_TILES[idx % BUTTERFLY_TILES.length];
           return (
             <TouchableOpacity
@@ -212,6 +238,9 @@ const s = StyleSheet.create({
     flex: 1, justifyContent: 'center', alignItems: 'center',
     backgroundColor: NICO.screenBg, padding: SPACING.xl, gap: SPACING.md,
   },
+  errorText:    { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold, color: NICO.text, textAlign: 'center' },
+  retryBtn:     { backgroundColor: NICO.primary, borderRadius: RADIUS.full, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
+  retryBtnText: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.bold, color: NICO.textOnAccent },
 
   progressCard: {
     backgroundColor: NICO.surface, borderRadius: RADIUS.xl, padding: SPACING.lg,

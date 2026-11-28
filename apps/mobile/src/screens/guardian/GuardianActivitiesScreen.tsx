@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   View, StyleSheet, TouchableOpacity,
   ScrollView, ActivityIndicator, Alert,
@@ -10,12 +10,12 @@ import useNicoHeader from '../../hooks/useNicoHeader';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/AuthContext';
-import { ACTIVITY_PRESETS, PRESET_MAP } from '../../lib/activityPresets';
+import {
+  ActivityPreset, DEFAULT_MAX_ACTIVITIES, loadActivityPresets, loadMaxActivities, presetMap,
+} from '../../lib/activities';
 import {
   NICO, TEXT_STYLE, SPACING, RADIUS, SHADOW, FONT_SIZE, FONT_WEIGHT, scale,
 } from '../../constants/theme';
-
-const MAX_ACTIVITIES = 10;
 
 // ── Report helpers ────────────────────────────────────────────────────────────
 
@@ -73,10 +73,16 @@ export default function GuardianActivitiesScreen() {
 
   useNicoHeader(navigation);
 
-  // Setup state
+  // Setup state — presets and the max come from the database (admin-managed, lib/activities.ts)
+  const [presets, setPresets] = useState<ActivityPreset[]>([]);
+  const [maxActivities, setMaxActivities] = useState(DEFAULT_MAX_ACTIVITIES);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [setupLoading, setSetupLoading] = useState(true);
+  const [setupError, setSetupError] = useState(false);
+
+  const byKey = useMemo(() => presetMap(presets), [presets]);
+  // Selected keys that still exist (an activity an admin deleted is skipped and doesn't count)
+  const knownSelected = useMemo(() => selectedKeys.filter(k => byKey[k]), [selectedKeys, byKey]);
 
   // Report state
   const [reportRows, setReportRows] = useState<ReportRow[]>([]);
@@ -90,9 +96,21 @@ export default function GuardianActivitiesScreen() {
   async function loadSetup() {
     if (!guardian) return;
     setSetupLoading(true);
-    const { data } = await supabase.rpc('get_guardian_activities', { p_guardian_id: guardian.id });
-    const keys = ((data || []) as { preset_key: string }[]).map(r => r.preset_key);
-    setSelectedKeys(keys);
+    setSetupError(false);
+    try {
+      // In parallel: the preset list, the max, and this guardian's selection
+      const [list, max, { data, error }] = await Promise.all([
+        loadActivityPresets(),
+        loadMaxActivities(),
+        supabase.rpc('get_guardian_activities', { p_guardian_id: guardian.id }),
+      ]);
+      if (error) throw error;
+      setPresets(list);
+      setMaxActivities(max);
+      setSelectedKeys(((data || []) as { preset_key: string }[]).map(r => r.preset_key));
+    } catch {
+      setSetupError(true);
+    }
     setSetupLoading(false);
   }
 
@@ -115,26 +133,26 @@ export default function GuardianActivitiesScreen() {
 
   async function togglePreset(key: string) {
     if (!guardian) return;
+    // Only keys that still exist are kept, so a deleted activity is cleaned out on this save
     let next: string[];
-    setSelectedKeys(prev => {
-      if (prev.includes(key)) {
-        next = prev.filter(k => k !== key);
-      } else {
-        if (prev.length >= MAX_ACTIVITIES) { next = prev; return prev; }
-        next = [...prev, key];
-      }
-      return next;
-    });
-    // next may be undefined if at max — guard
-    if (next! === undefined) return;
-    setSaveStatus('saving');
+    if (knownSelected.includes(key)) {
+      next = knownSelected.filter(k => k !== key);
+    } else {
+      // Adding is blocked at the max — also when an admin lowered it below the current count
+      if (knownSelected.length >= maxActivities) return;
+      next = [...knownSelected, key];
+    }
+    // Saved on every tap, silently: the tile changing is the feedback; only a failure is shown
+    const previous = selectedKeys;
+    setSelectedKeys(next);
     const { error } = await supabase.rpc('set_guardian_activities', {
       p_guardian_id: guardian.id,
-      p_preset_keys: next!,
+      p_preset_keys: next,
     });
-    if (error) { Alert.alert('Error', error.message); setSaveStatus('idle'); return; }
-    setSaveStatus('saved');
-    setTimeout(() => setSaveStatus('idle'), 1500);
+    if (error) {
+      setSelectedKeys(previous);   // put the grid back — nothing was saved
+      Alert.alert('Error', error.message);
+    }
   }
 
   // ── Setup tab ──────────────────────────────────────────────────────────────
@@ -143,19 +161,30 @@ export default function GuardianActivitiesScreen() {
     if (setupLoading) {
       return <View style={s.center}><ActivityIndicator size="large" color={NICO.primary} /></View>;
     }
+    if (setupError) {
+      return (
+        <View style={s.center}>
+          <AppText style={s.emptyTitle}>Couldn't load activities</AppText>
+          <AppText style={s.emptyHint}>Check your connection and try again.</AppText>
+          <TouchableOpacity style={s.retryBtn} onPress={loadSetup} activeOpacity={0.8}>
+            <AppText style={s.retryBtnText}>Try again</AppText>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    // Grid: active presets, plus hidden ones this guardian still has selected (so they can untick them)
+    const gridPresets = presets.filter(p => p.isActive || knownSelected.includes(p.key));
+    const atMax = knownSelected.length >= maxActivities;
+    const overMax = knownSelected.length > maxActivities;
     return (
       <ScrollView contentContainerStyle={s.setupContent}>
 
         {/* Quota bar */}
         <View style={s.quotaCard}>
-          <View>
-            <AppText style={s.quotaLabel}>Activities selected</AppText>
-            {saveStatus === 'saving' && <AppText style={s.saveHint}>Saving…</AppText>}
-            {saveStatus === 'saved'  && <AppText style={[s.saveHint, { color: NICO.success }]}>✓ Saved</AppText>}
-          </View>
+          <AppText style={s.quotaLabel}>Activities selected</AppText>
           <View style={s.quotaRight}>
-            <AppText style={s.quotaCount}>{selectedKeys.length}</AppText>
-            <AppText style={s.quotaMax}> / {MAX_ACTIVITIES}</AppText>
+            <AppText style={s.quotaCount}>{knownSelected.length}</AppText>
+            <AppText style={s.quotaMax}> / {maxActivities}</AppText>
           </View>
         </View>
 
@@ -163,11 +192,20 @@ export default function GuardianActivitiesScreen() {
           These activities will appear every day in your learner's profile
         </AppText>
 
+        {/* The admin lowered the max below this guardian's selection: keep it, but no adding */}
+        {overMax && (
+          <View style={s.overMaxNote}>
+            <AppText style={s.overMaxText}>
+              You can now pick up to {maxActivities} activities. Your current ones stay, but remove some to add new ones.
+            </AppText>
+          </View>
+        )}
+
         {/* Preset grid — 3 columns */}
         <View style={s.presetGrid}>
-          {ACTIVITY_PRESETS.map(preset => {
-            const isSelected = selectedKeys.includes(preset.key);
-            const isDisabled = !isSelected && selectedKeys.length >= MAX_ACTIVITIES;
+          {gridPresets.map(preset => {
+            const isSelected = knownSelected.includes(preset.key);
+            const isDisabled = !isSelected && atMax;
             return (
               <TouchableOpacity
                 key={preset.key}
@@ -182,6 +220,8 @@ export default function GuardianActivitiesScreen() {
               >
                 <AppText style={s.presetEmoji}>{preset.emoji}</AppText>
                 <AppText style={s.presetName}>{preset.name}</AppText>
+                {/* Hidden by an admin but still selected — disappears from the grid once unticked */}
+                {!preset.isActive && <AppText style={s.notActive}>Not Active</AppText>}
                 {isSelected && (
                   <View style={[s.presetTick, { backgroundColor: preset.color }]}>
                     <AppText style={s.presetTickText}>✓</AppText>
@@ -210,7 +250,7 @@ export default function GuardianActivitiesScreen() {
       return toLocalDateStr(d);
     });
 
-    const summaries = buildReport(reportRows, selectedKeys);
+    const summaries = buildReport(reportRows, knownSelected);
 
     // Group by user, then fill in missing dates so today always appears
     const byUser = new Map<string, UserDaySummary[]>();
@@ -237,7 +277,7 @@ export default function GuardianActivitiesScreen() {
       const userName = days[0].userName;
       last7Dates.forEach(date => {
         if (!existing.has(date)) {
-          days.push({ userId, userName, logDate: date, completedKeys: new Set(), totalKeys: selectedKeys });
+          days.push({ userId, userName, logDate: date, completedKeys: new Set(), totalKeys: knownSelected });
         }
       });
       days.sort((a, b) => b.logDate.localeCompare(a.logDate));
@@ -248,7 +288,7 @@ export default function GuardianActivitiesScreen() {
       <ScrollView contentContainerStyle={s.reportContent}>
         <AppText style={s.reportHint}>Last 7 days · Data auto-deleted after 7 days</AppText>
         {Array.from(byUser.entries()).map(([userId, days]) => {
-          const totalActs = selectedKeys.length;
+          const totalActs = knownSelected.length;
 
           return (
             <View key={userId} style={s.reportUserCard}>
@@ -270,8 +310,8 @@ export default function GuardianActivitiesScreen() {
                     </View>
                     {/* Line 2: activity pips (wrappable) */}
                     <View style={s.reportDayPips}>
-                      {selectedKeys.map(key => {
-                        const preset = PRESET_MAP[key];
+                      {knownSelected.map(key => {
+                        const preset = byKey[key];
                         const done = day.completedKeys.has(key);
                         return (
                           <View
@@ -368,7 +408,6 @@ const s = StyleSheet.create({
     ...SHADOW.sm,
   },
   quotaLabel: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.semiBold, color: NICO.textMuted },
-  saveHint: { fontSize: FONT_SIZE.xs, fontWeight: FONT_WEIGHT.bold, color: NICO.textMuted, marginTop: 2 },
   quotaRight: { flexDirection: 'row', alignItems: 'baseline' },
   quotaCount: { fontSize: FONT_SIZE['3xl'], fontWeight: FONT_WEIGHT.black, color: NICO.primary },
   quotaMax: { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold, color: NICO.textMuted },
@@ -390,6 +429,12 @@ const s = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
   },
   presetTickText: { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.black, color: '#fff' },
+  notActive: { fontSize: FONT_SIZE.xs, fontWeight: FONT_WEIGHT.extraBold, color: NICO.error },
+
+  overMaxNote: { backgroundColor: NICO.background, borderRadius: RADIUS.md, padding: SPACING.md },
+  overMaxText: { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.semiBold, color: NICO.text, lineHeight: 20 },
+  retryBtn:     { marginTop: SPACING.sm, backgroundColor: NICO.primary, borderRadius: RADIUS.full, paddingHorizontal: SPACING.lg, paddingVertical: SPACING.sm },
+  retryBtnText: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.bold, color: NICO.textOnAccent },
 
   // Report
   reportContent: { padding: SPACING.base, gap: SPACING.md, paddingBottom: 40 },

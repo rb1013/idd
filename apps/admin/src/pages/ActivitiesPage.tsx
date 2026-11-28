@@ -6,7 +6,8 @@ import { supabase } from '../lib/supabase';
 // Grid order = sort_order. Hidden activities leave the guardian's grid.
 // `key` is what guardians' selections store (guardian_activities.preset_key), so it's set once from
 // the name when an activity is added and never changes.
-// ⚠️ The mobile app still uses its own built-in list until its code is switched to this table.
+// The mobile app reads this table (lib/activities.ts): hidden activities are no longer offered, but
+// guardians who already picked one keep it ("Not Active"); a deleted one is skipped everywhere.
 
 interface Activity {
   key: string;
@@ -105,7 +106,7 @@ export default function ActivitiesPage() {
   }
 
   async function remove(a: Activity) {
-    if (!window.confirm(`Delete "${a.name}"? To keep it for guardians who already picked it, use Hide instead.`)) return;
+    if (!window.confirm(`Delete "${a.name}"? Guardians who picked it will lose it from their list. To keep it for them, use Hide instead.`)) return;
     const { error: err } = await supabase.from('activity_presets').delete().eq('key', a.key);
     if (err) { setError(err.message); return; }
     if (editingKey === a.key) cancelEdit();
@@ -120,12 +121,9 @@ export default function ActivitiesPage() {
         <div>
           <h1 style={s.title}>✅ Daily Activities</h1>
           <p style={s.subtitle}>
-            Activities a guardian can pick for their learners' daily checklist. Hidden activities leave the
-            guardian's list. The maximum a guardian can pick is set on the Settings page.
-          </p>
-          <p style={s.notice}>
-            The mobile app doesn't read this list yet — it still uses its built-in activities until the app is
-            updated.
+            Activities a guardian can pick for their learners' daily checklist. Hidden activities are no longer
+            offered, but guardians who already picked one keep it (shown as "Not Active"). The maximum a
+            guardian can pick is set on the Settings page.
           </p>
         </div>
         <span style={s.badge}>{activeCount} shown · {activities.length} total</span>
@@ -226,7 +224,6 @@ const s: Record<string, React.CSSProperties> = {
   header:    { display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24, gap: 16 },
   title:     { fontSize: 26, fontWeight: 800, margin: '0 0 6px', color: '#111827' },
   subtitle:  { fontSize: 14, color: '#6B7280', margin: 0, lineHeight: 1.5, maxWidth: 620 },
-  notice:    { fontSize: 13, color: '#92400E', background: '#FEF3C7', borderRadius: 8, padding: '6px 10px', margin: '10px 0 0', maxWidth: 620 },
   badge:     { background: '#E0E7FF', color: '#4338CA', borderRadius: 20, padding: '4px 14px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', marginTop: 4 },
 
   formCard:   { background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: 12, padding: 16, marginBottom: 8 },

@@ -291,7 +291,7 @@ export default function AppSettingsPage() {
       <SectionCard title="Activities">
         <SettingRow
           label="Max Daily Activities"
-          description="How many daily activities a guardian can pick for their learners (Activities tile). Not used by the mobile app yet — it still allows 10 until the app is updated."
+          description="How many daily activities a guardian can pick for their learners (Activities tile). Lowering it doesn't remove anything: guardians above the new limit keep their activities but can't add more until they're under it."
           draft={draftActivityMax} onDraftChange={setDraftActivityMax} onSave={saveActivityMax}
           saving={savingActivityMax} saved={savedActivityMax} dirty={dirtyActivityMax}
           invalid={isNaN(parseInt(draftActivityMax, 10)) || parseInt(draftActivityMax, 10) < 1}

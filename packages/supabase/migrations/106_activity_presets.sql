@@ -4,8 +4,8 @@
 -- add, edit, reorder and hide them without an app release. Also the max number of activities a
 -- guardian can pick (MAX_ACTIVITIES = 10 in GuardianActivitiesScreen) becomes an admin setting.
 --
--- ⚠️ STEP 1 of 2: table + admin page only. The app still uses its hard-coded list and max until the
--- app code is changed to read these (planned separately) — editing here has no effect in the app yet.
+-- Step 1 (this migration): table + admin page. Step 2 (2026-11-28, app code only, no migration): the
+-- app reads this table and the max (apps/mobile/src/lib/activities.ts); the hard-coded list is gone.
 --
 -- `key` is what guardian_activities.preset_key stores, so it never changes once created (the admin
 -- page sets it from the name when adding). No foreign key yet: the app's own list is still the source
