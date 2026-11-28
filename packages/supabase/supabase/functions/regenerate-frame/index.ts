@@ -37,7 +37,7 @@ serve(async (req) => {
     // Fetch frame + tutorial (verify status allows editing)
     const { data: frame, error: fetchErr } = await supabase
       .from('tutorial_frames')
-      .select('*, tutorials(id, status, thumbnail_url, created_by_guardian_id)')
+      .select('*, tutorials(id, status, is_public, thumbnail_url, created_by_guardian_id)')
       .eq('id', frame_id)
       .single();
 
@@ -48,9 +48,15 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: 'You can only edit your own tutorials' }), { status: 403, headers: corsHeaders });
     }
 
+    // Editable: preview / rejected, or approved AND private (private tutorials skip review — migration
+    // 107). An approved SHARED tutorial is reviewed library content, so it stays locked.
     const tutorialStatus = (frame as any).tutorials?.status;
+    const isPrivate = (frame as any).tutorials?.is_public === false;
+    if (tutorialStatus === 'approved' && !isPrivate) {
+      return new Response(JSON.stringify({ error: "Shared tutorials can't be edited after approval" }), { status: 403, headers: corsHeaders });
+    }
     if (!['preview', 'rejected', 'approved'].includes(tutorialStatus)) {
-      throw new Error('Frame can only be edited when tutorial is in preview, approved, or rejected status');
+      throw new Error('Frame can only be edited when the tutorial is in preview or rejected status, or is a private approved tutorial');
     }
 
     const tutorialId = (frame as any).tutorials?.id ?? frame.tutorial_id;

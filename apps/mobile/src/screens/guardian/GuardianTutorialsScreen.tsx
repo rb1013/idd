@@ -656,6 +656,9 @@ export default function GuardianTutorialsScreen() {
                 <AppText style={styles.pendingNote}>
                   <AppText style={styles.pendingNoteAsterisk}>***</AppText> Admin will review public tutorial within 48 hrs & notify you
                 </AppText>
+                <AppText style={styles.pendingNote}>
+                  <AppText style={styles.pendingNoteAsterisk}>***</AppText> Private tutorials go to "My Tutorials" once they're generated
+                </AppText>
                 <ActiveFilterChips
                   capitalize
                   chips={[

@@ -374,6 +374,11 @@ export default function TutorialPreviewScreen() {
   const frames = tutorial.frames ?? [];
   const currentFrame = frames[frameIndex];
   const isCreator = guardian?.id === tutorial.created_by_guardian_id;
+  // Private AI tutorials skip review (approved straight away) — their creator can still edit the slides
+  // (caption, narration, image), with no review. Shared ones stay locked once approved. (Migration 107 +
+  // regenerate-frame apply the same rule.) No "Re-generate tutorial" for them: create a new one instead.
+  const isPrivateApproved = tutorial.status === 'approved' && !tutorial.is_public && tutorial.source === 'ai_generated';
+  const canEditSlides = isCreator && (['preview', 'rejected'].includes(tutorial.status) || isPrivateApproved);
   // The generation pipeline auto-rejects a tutorial on any failure (e.g. a Claude API
   // error), writing into the same status/admin_notes fields a human admin rejection
   // uses. This prefix is how the pipeline marks that — no human admin ever types it —
@@ -538,7 +543,7 @@ export default function TutorialPreviewScreen() {
                     </TouchableOpacity>
                   </LinearGradient>
                 )}
-                {isCreator && ['preview', 'rejected'].includes(tutorial.status) && (
+                {canEditSlides && (
                   <TouchableOpacity
                     style={s.editBtn}
                     onPress={() => {
@@ -621,6 +626,14 @@ export default function TutorialPreviewScreen() {
             >
               {submitting ? <ActivityIndicator color={NICO.textOnAccent} /> : <AppText style={s.actionBtnTextPrimary}>Resubmit for Review</AppText>}
             </TouchableOpacity>
+          )}
+          {isPrivateApproved && (
+            <View style={s.privateNote}>
+              <AppText style={s.privateNoteText}>
+                {/* Red ★ to catch the guardian's eye — a text star (★), not the ⭐ emoji, so it can be coloured red */}
+                <AppText style={[s.privateNoteText, s.privateNoteStar]}>★ </AppText>🔒 <AppText style={[s.privateNoteText, s.privateNoteBold]}>Private tutorial:</AppText> only you and your learner can see it. You can edit its slides; changes will show for your learner straight away. To change the whole tutorial, create a new one from the <AppText style={[s.privateNoteText, s.privateNoteBold]}>Create</AppText> tab.
+              </AppText>
+            </View>
           )}
           {tutorial.status === 'approved' && tutorial.is_public && (
             <View style={s.approvedBanner}>
@@ -890,6 +903,10 @@ const s = StyleSheet.create({
   actionBtnWarning:    { ...BTN_VARIANT.primary, backgroundColor: NICO.warning },
   actionBtnDisabled:   { opacity: 0.5 },
   actionBtnTextPrimary:{ ...TEXT_STYLE.buttonPrimary },
+  privateNote:         { backgroundColor: NICO.background, borderRadius: RADIUS.md, padding: SPACING.md },
+  privateNoteText:     { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.semiBold, color: NICO.text, lineHeight: 20 },
+  privateNoteBold:     { fontWeight: FONT_WEIGHT.extraBold },
+  privateNoteStar:     { color: NICO.error, fontWeight: FONT_WEIGHT.black, fontSize: FONT_SIZE.lg },
   approvedBanner:      { backgroundColor: NICO.successLight, borderRadius: RADIUS.lg, paddingVertical: 16, alignItems: 'center' },
   approvedText:        { color: NICO.success, fontWeight: FONT_WEIGHT.bold, fontSize: FONT_SIZE.md },
   actionBtnDelete:     { ...BTN_VARIANT.danger },
