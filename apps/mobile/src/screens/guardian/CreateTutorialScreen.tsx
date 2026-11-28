@@ -122,7 +122,7 @@ export default function CreateTutorialScreen() {
 
       <View style={s.infoBanner}>
         <AppText style={s.infoText}>
-          ℹ️  Shared tutorials are reviewed by an admin before becoming visible to other guardians.
+          ℹ️  Shared tutorials are reviewed by an admin before becoming visible to other guardians from Library.
           It is enabled by default below. If you want to create a private tutorial only for your learner then disable the toggle below.
         </AppText>
       </View>

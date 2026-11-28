@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, TouchableOpacity, StyleSheet, ScrollView,
   TextInput, Alert, ActivityIndicator, Modal, FlatList,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Pressable,
 } from 'react-native';
 import { CLASS_ICON, CLASS_NAME_MAX } from '../../constants';
 import AppText from '../../components/AppText';
@@ -571,9 +571,16 @@ export default function UserScheduleScreen() {
       {/* ── Add Weekly Class sheet ── */}
       <Modal visible={weeklySheet} transparent animationType="slide" onRequestClose={() => setWeeklySheet(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <TouchableOpacity style={s.sheetOverlay} activeOpacity={1} onPress={() => setWeeklySheet(false)}>
-            <TouchableOpacity style={s.sheet} activeOpacity={1} onPress={() => {}}>
+          <View style={s.sheetOverlay}>
+            {/* Tap outside the sheet to close */}
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setWeeklySheet(false)} accessibilityLabel="Close" />
+            <View style={s.sheet}>
               <View style={s.sheetHandle} />
+              <TouchableOpacity style={s.sheetClose} onPress={() => setWeeklySheet(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Close">
+                <AppText style={s.sheetCloseTxt}>✕</AppText>
+              </TouchableOpacity>
+              {/* Scrollable so the Save button stays reachable when the keyboard takes up space */}
+              <ScrollView style={s.sheetScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <AppText style={s.sheetTitle}>{editingId ? 'Edit' : 'Add'} {DAYS[addDay]} Class</AppText>
 
               <RequiredLabel text="Class name" />
@@ -630,17 +637,25 @@ export default function UserScheduleScreen() {
               >
                 <AppText style={s.saveBtnTxt}>{wSaving ? 'Saving…' : 'Save Class'}</AppText>
               </TouchableOpacity>
-            </TouchableOpacity>
-          </TouchableOpacity>
+              </ScrollView>
+            </View>
+          </View>
         </KeyboardAvoidingView>
       </Modal>
 
       {/* ── Add One-off Event sheet ── */}
       <Modal visible={oneoffSheet} transparent animationType="slide" onRequestClose={() => setOneoffSheet(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <TouchableOpacity style={s.sheetOverlay} activeOpacity={1} onPress={() => setOneoffSheet(false)}>
-            <TouchableOpacity style={s.sheet} activeOpacity={1} onPress={() => {}}>
+          <View style={s.sheetOverlay}>
+            {/* Tap outside the sheet to close */}
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setOneoffSheet(false)} accessibilityLabel="Close" />
+            <View style={s.sheet}>
               <View style={s.sheetHandle} />
+              <TouchableOpacity style={s.sheetClose} onPress={() => setOneoffSheet(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Close">
+                <AppText style={s.sheetCloseTxt}>✕</AppText>
+              </TouchableOpacity>
+              {/* Scrollable so the Save button stays reachable when the keyboard takes up space */}
+              <ScrollView style={s.sheetScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <AppText style={s.sheetTitle}>{ooEditingId ? 'Edit One-off Class' : 'Add One-off Event'}</AppText>
 
               {/* Radio — hidden when editing (only a one-off class can be edited) */}
@@ -729,8 +744,9 @@ export default function UserScheduleScreen() {
                   </TouchableOpacity>
                 </>
               )}
-            </TouchableOpacity>
-          </TouchableOpacity>
+              </ScrollView>
+            </View>
+          </View>
         </KeyboardAvoidingView>
       </Modal>
 
@@ -821,6 +837,10 @@ const s = StyleSheet.create({
     padding: SPACING.lg, paddingBottom: 36,
     maxHeight: '90%',
   },
+  sheetScroll: { flexShrink: 1 },   // shrinks inside the sheet's maxHeight, then scrolls
+  // ✕ in the sheet's top-right corner (level with the title)
+  sheetClose:    { position: 'absolute', top: SPACING.lg + SPACING.base, right: SPACING.lg, zIndex: 1 },
+  sheetCloseTxt: { fontSize: FONT_SIZE.xl, fontWeight: FONT_WEIGHT.bold, color: NICO.textMuted },
   sheetHandle: { width: 40, height: 4, backgroundColor: NICO.border, borderRadius: 2, alignSelf: 'center', marginBottom: SPACING.base },
   sheetTitle: { fontSize: FONT_SIZE.xl, fontWeight: FONT_WEIGHT.extraBold, color: NICO.text, textAlign: 'center', marginBottom: SPACING.lg },
 
