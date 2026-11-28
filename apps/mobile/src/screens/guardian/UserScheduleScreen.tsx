@@ -546,7 +546,7 @@ export default function UserScheduleScreen() {
       {/* Tab bar */}
       <View style={s.tabBar}>
         <TouchableOpacity style={[s.tab, tab === 'weekly' && s.tabActive]} onPress={() => setTab('weekly')} activeOpacity={0.75}>
-          <AppText style={[s.tabTxt, tab === 'weekly' && s.tabTxtActive]}>📅  Repeats Weekly</AppText>
+          <AppText style={[s.tabTxt, tab === 'weekly' && s.tabTxtActive]}>{CLASS_ICON}  Repeats Weekly</AppText>
         </TouchableOpacity>
         <TouchableOpacity style={[s.tab, tab === 'oneoff' && s.tabActive]} onPress={() => setTab('oneoff')} activeOpacity={0.75}>
           <AppText style={[s.tabTxt, tab === 'oneoff' && s.tabTxtActive]}>✨  One-off</AppText>

@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View, TouchableOpacity, Pressable, StyleSheet,
-  Modal, Dimensions, ScrollView, Animated, StatusBar, ActivityIndicator,
+  Modal, Dimensions, ScrollView, Animated, StatusBar, ActivityIndicator, AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CLASS_ICON } from '../../constants';
 import AppText from '../../components/AppText';
 import { speakLearner } from '../../lib/speech';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -98,18 +97,25 @@ function startMinsOfDay(t: string): number {
 
 type ScheduleState = 'now' | 'upcoming' | 'past';
 
+// Learner home only: the tile icon shows the class's state (the guardian schedule and reminders use
+// CLASS_ICON 🕒). A green dot rather than ▶️ for "now", so it isn't mistaken for a play button.
+const STATE_ICON: Record<ScheduleState, string> = { upcoming: '⏳', now: '🟢', past: '✅' };
+
 // All of today's classes, grouped and ordered: happening now first, then
 // upcoming (soonest first — already true since the RPC sorts by start_time),
 // then already-finished classes (most recently ended first).
+// "Now" lasts from the start time until the end time; "past" only once the class has ended
+// (it used to switch to past 15 minutes after the start, even for longer classes).
 function classifySchedule(items: ScheduleItem[]): { item: ScheduleItem; state: ScheduleState }[] {
   const now = nowMinsOfDay();
   const nowItems: ScheduleItem[] = [];
   const upcoming: ScheduleItem[] = [];
   const past: ScheduleItem[] = [];
   for (const i of items) {
-    const diff = startMinsOfDay(i.start_time) - now;
-    if (diff >= -15 && diff <= 0) nowItems.push(i);
-    else if (diff > 0) upcoming.push(i);
+    const start = startMinsOfDay(i.start_time);
+    const end   = startMinsOfDay(i.end_time);
+    if (now < start) upcoming.push(i);
+    else if (now < end) nowItems.push(i);
     else past.push(i);
   }
   past.reverse();
@@ -148,13 +154,19 @@ export default function UserHomeScreen() {
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
 
-  useFocusEffect(useCallback(() => {
+  // Re-render tick: now / upcoming / finished and "In x min" are worked out from the loaded start /
+  // end times and the clock, so they're refreshed every minute without any network call.
+  const [, setClockTick] = useState(0);
+  const loadedDateRef = useRef<string | null>(null);   // day the schedule was loaded for
+
+  const loadToday = useCallback(() => {
     if (!activeUser) return;
     // Pass the learner's own local calendar date rather than letting the RPCs
     // use the database's current_date (UTC on Supabase) — otherwise evening
     // hours in any timezone behind UTC make the DB think it's already
     // tomorrow, silently hiding today's later classes/activities.
     const today = toLocalDateStr(new Date());
+    loadedDateRef.current = today;
     Promise.all([
       supabase.rpc('get_user_activities_today', { p_user_id: activeUser.id, p_today: today }),
       supabase.rpc('get_user_schedule_today',   { p_user_id: activeUser.id, p_today: today }),
@@ -165,7 +177,32 @@ export default function UserHomeScreen() {
       setScheduleItems(schedList);
       refreshScheduleNotifications(schedList);
     });
-  }, [activeUser]));
+  }, [activeUser]);
+
+  useFocusEffect(useCallback(() => {
+    loadToday();
+
+    // Each minute (on the minute) and when the app comes back to the foreground: refresh the tile
+    // states; after midnight, load the new day's classes (and set that day's reminders).
+    function onClock() {
+      if (loadedDateRef.current !== toLocalDateStr(new Date())) loadToday();
+      else setClockTick(n => n + 1);
+    }
+    let interval: ReturnType<typeof setInterval> | undefined;
+    const msToNextMinute = 60_000 - (Date.now() % 60_000);
+    const firstTick = setTimeout(() => {
+      onClock();
+      interval = setInterval(onClock, 60_000);
+    }, msToNextMinute);
+    const appStateSub = AppState.addEventListener('change', s => { if (s === 'active') onClock(); });
+
+    // Stop while the learner is on another screen
+    return () => {
+      clearTimeout(firstTick);
+      if (interval) clearInterval(interval);
+      appStateSub.remove();
+    };
+  }, [loadToday]));
 
   const scheduleRows = classifySchedule(scheduleItems);
   const hasNowClass = scheduleRows.some(r => r.state === 'now');
@@ -279,9 +316,10 @@ export default function UserHomeScreen() {
                 ]}
                 activeOpacity={0.88}
               >
+                {/* Finished: the title / time are faded — the ✅ and 🔊 stay full colour */}
                 <View style={s.scheduleLeft}>
-                  <AppText style={s.scheduleEmoji}>{CLASS_ICON}</AppText>
-                  <View>
+                  <AppText style={s.scheduleEmoji}>{STATE_ICON[state]}</AppText>
+                  <View style={state === 'past' && s.pastFaded}>
                     <AppText style={[s.scheduleTitle, state === 'past' && s.scheduleTitlePast]}>{item.title}</AppText>
                     <AppText style={s.scheduleTime}>
                       {formatTime(item.start_time)} – {formatTime(item.end_time)}
@@ -297,14 +335,17 @@ export default function UserHomeScreen() {
                   ) : state === 'upcoming' ? (
                     <AppText style={s.untilTxt}>{timeUntil(item.start_time)}</AppText>
                   ) : (
-                    <AppText style={s.finishedTxt}>Finished</AppText>
+                    <AppText style={[s.finishedTxt, s.pastFaded]}>Finished</AppText>
                   )}
                   <Pressable
                     style={s.scheduleSpeakBtn}
                     hitSlop={10}
                     onPress={() => {
-                      const when = state === 'now' ? 'right now' : state === 'past' ? 'earlier today' : `today at ${formatTime(item.start_time)}`;
-                      speakLearner(`${item.title}, ${when}`);
+                      speakLearner(
+                        state === 'now'  ? `${item.title}, happening now`
+                        : state === 'past' ? `${item.title} has finished`
+                        : `${item.title}, today at ${formatTime(item.start_time)}`,
+                      );
                     }}
                   >
                     <AppText style={s.scheduleSpeakIcon}>🔊</AppText>
@@ -484,9 +525,10 @@ const s = StyleSheet.create({
     ...SHADOW.sm,
   },
   scheduleTileNow:      { backgroundColor: NICO.successLight, borderLeftColor: NICO.success },
-  scheduleTilePast:     { backgroundColor: NICO.background, borderLeftColor: NICO.border, opacity: 0.6, ...SHADOW.none },
+  scheduleTilePast:     { backgroundColor: NICO.background, borderLeftColor: NICO.border, ...SHADOW.none },
+  pastFaded:            { opacity: 0.6 },   // finished tile's title / time / label (not the ✅ or 🔊)
   scheduleLeft: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md, flex: 1 },
-  scheduleEmoji: { fontSize: scale(36) },
+  scheduleEmoji: { fontSize: scale(36 * 0.85) },   // state icon ⏳ / 🟢 / ✅ (15% smaller than before)
   scheduleTitle: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.extraBold, color: NICO.text, marginBottom: 2 },
   scheduleTitlePast: { color: NICO.textMuted },
   scheduleTime:  { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.semiBold, color: NICO.textMuted },

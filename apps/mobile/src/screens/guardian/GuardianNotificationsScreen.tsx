@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator,
 } from 'react-native';
@@ -59,6 +59,15 @@ function fullTimestamp(dateStr: string): string {
   });
 }
 
+/** Tutorial window for the note: whole days when it divides evenly ("2 days", "1 day"), otherwise hours ("36 hrs"). */
+function windowLabel(hours: number): string {
+  if (hours >= 24 && hours % 24 === 0) {
+    const days = hours / 24;
+    return `${days} ${days === 1 ? 'day' : 'days'}`;
+  }
+  return `${hours} hrs`;
+}
+
 export default function GuardianNotificationsScreen() {
   const navigation = useNavigation<Nav>();
   const { guardian } = useAuth();
@@ -66,6 +75,10 @@ export default function GuardianNotificationsScreen() {
   const [tutorials, setTutorials]     = useState<GuardianNotification[]>([]);
   const [events, setEvents]           = useState<GuardianNotification[]>([]);
   const [loading, setLoading]         = useState(true);
+  // Admin setting app_settings.notif_tutorial_window_hours — filters the Tutorials tab and is shown in its note
+  const [tutorialWindowHours, setTutorialWindowHours] = useState(48);
+  // Spinner on the first load only; return visits keep the current list and refresh it quietly
+  const loadedRef = useRef(false);
   const [activeTab, setActiveTab]     = useState<Tab>('discussions');
 
   useNicoHeader(navigation);
@@ -77,12 +90,13 @@ export default function GuardianNotificationsScreen() {
   );
 
   async function load(guardianId: string) {
-    setLoading(true);
+    if (!loadedRef.current) setLoading(true);
     const { data: settings } = await supabase
       .from('app_settings')
       .select('notif_tutorial_window_hours, notif_discussion_limit')
       .single();
     const windowHours = settings?.notif_tutorial_window_hours ?? 48;
+    setTutorialWindowHours(windowHours);
     const discLimit   = settings?.notif_discussion_limit ?? 30;
     const cutoff = new Date(Date.now() - windowHours * 60 * 60 * 1000).toISOString();
 
@@ -117,6 +131,7 @@ export default function GuardianNotificationsScreen() {
     setDiscussions((disc as GuardianNotification[]) ?? []);
     setTutorials((tut as GuardianNotification[]) ?? []);
     setEvents((evt as GuardianNotification[]) ?? []);
+    loadedRef.current = true;
     setLoading(false);
   }
 
@@ -231,7 +246,7 @@ export default function GuardianNotificationsScreen() {
             activeTab === 'tutorials' ? (
               <AppText style={s.tutorialsHint}>
                 <AppText style={s.tutorialsHintAsterisk}>*** </AppText>
-                Tutorial approvals and rejections from the last 48 hours will appear here.
+                Tutorial approvals and rejections from the last {windowLabel(tutorialWindowHours)} will appear here.
               </AppText>
             ) : undefined
           }
@@ -239,7 +254,7 @@ export default function GuardianNotificationsScreen() {
             <View style={s.empty}>
               <AppText style={s.emptyEmoji}>🔔</AppText>
               <AppText style={s.emptyText}>No notifications</AppText>
-              {/* Tutorials tab: the 48-hour hint is already shown in the list header */}
+              {/* Tutorials tab: the time-window hint is already shown in the list header */}
               {activeTab !== 'tutorials' && (
                 <AppText style={s.emptyHint}>
                   {activeTab === 'discussions'

@@ -155,7 +155,7 @@ export const DISCUSSION_DETAILS_MAX = 150;
 export const DISCUSSION_REPLY_MAX   = 100;
 // Schedule classes all show this one icon (guardian schedule, learner home, reminders). No per-class
 // emoji: the keyword → emoji list was removed (2026-11-25). The DB emoji column keeps its '📅' default.
-export const CLASS_ICON = '📅';
+export const CLASS_ICON = '🕒';   // was 📅 — Apple's 📅 always shows "JUL 17", misleading (2026-11-28)
 export const CLASS_NAME_MAX = 25;   // Schedule: class name (weekly and one-off)
 // Guardian password boxes (sign-up, reset, login, Reset PIN): typing limit only — the rules
 // (min length, upper / lower / digit) stay in lib/validators.ts. Supabase Auth's own max is 72.
