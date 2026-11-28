@@ -207,6 +207,9 @@ Activity check-off history is kept for **7 days**, then deleted automatically. O
 ### How do I delete my account?
 In guardian mode, go to **Account → Delete account**. This **permanently** deletes your account and your learner's profile, and can't be undone.
 
+### What happens to my shared tutorials if I delete my account?
+Shared tutorials that have already been approved **stay in the shared library**, so other families can keep using them. Your name is removed from them, so they no longer show who made them. Families who already added one of your tutorials for their learner keep it. Your private tutorials and YouTube links, and shared tutorials not yet approved, are **deleted** with your account.
+
 ---
 
 ## Help & feedback

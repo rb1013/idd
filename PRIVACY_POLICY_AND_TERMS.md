@@ -110,7 +110,7 @@ We may also disclose information if required by law, to protect someone's safety
 ## 7. Your choices and rights
 
 - **Review and update:** edit your account and your learner's profile in the app at any time.
-- **Delete:** go to **Account → Delete account** in guardian mode. This permanently deletes your account and your learner's profile.
+- **Delete:** go to **Account → Delete account** in guardian mode. This permanently deletes your account and your learner's profile. Tutorials you shared that were already approved **stay in the shared library without your name**, so other families can keep using them; your private tutorials and YouTube links, and shared tutorials not yet approved, are deleted.
 - **Notifications:** turn notifications on or off in the app or in your device settings.
 - **Requests:** email **coheartsupport@gmail.com** to access, correct, or delete information, or with any privacy question. We may need to verify your identity first.
 

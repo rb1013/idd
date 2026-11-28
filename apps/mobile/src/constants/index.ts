@@ -150,9 +150,9 @@ export const EVENT_DURATION_MAX    = 10;
 export const EVENT_NAME_SEARCH_MAX = 30;   // 'Search by name' box on the Events list (all tabs)
 
 // Character limits for discussions (Create / Edit post sheet and the reply box)
-export const DISCUSSION_TOPIC_MAX   = 40;
-export const DISCUSSION_DETAILS_MAX = 150;
-export const DISCUSSION_REPLY_MAX   = 100;
+export const DISCUSSION_TOPIC_MAX   = 60;
+export const DISCUSSION_DETAILS_MAX = 250;
+export const DISCUSSION_REPLY_MAX   = 150;
 // Schedule classes all show this one icon (guardian schedule, learner home, reminders). No per-class
 // emoji: the keyword → emoji list was removed (2026-11-25). The DB emoji column keeps its '📅' default.
 export const CLASS_ICON = '🕒';   // was 📅 — Apple's 📅 always shows "JUL 17", misleading (2026-11-28)

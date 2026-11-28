@@ -73,14 +73,14 @@ const DATE_RANGE_OPTIONS: { key: DateRange; label: string; days: number | null }
   { key: '30d', label: 'Last 30 days', days: 30 },
 ];
 
-/** Local midnight at the start of the range: "Last 7 days" = today + the previous 6 days. */
+/** Start of the range, counted in 24-hour periods from now: "Last 7 days" = the last 7 × 24 hours.
+ *  Matches timeAgo()'s "Nd ago" (also 24-hour periods), so every post labelled up to "6d ago" is in
+ *  "Last 7 days". (It used to start at local midnight 6 calendar days back, which left out some
+ *  "6d ago" posts from the 7th calendar day.) */
 function rangeStart(range: DateRange): Date | null {
   const days = DATE_RANGE_OPTIONS.find(o => o.key === range)?.days;
   if (!days) return null;
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - (days - 1));
-  return d;
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 }
 
 const EMPTY_FILTERS: DiscussionFilters = { title: '', guardian: '', range: 'any', category: null };

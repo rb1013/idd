@@ -1,4 +1,5 @@
 import { adminClient } from '../_shared/admin.ts';
+import { IMAGE_BUCKET, AUDIO_BUCKET, StoredFile, storagePathFromUrl, removeFiles } from '../_shared/tutorialStorage.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -57,6 +58,36 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Tutorials: only APPROVED SHARED ones stay (in the library, creator cleared by the FK's
+    // ON DELETE SET NULL — other families may use them). Everything else this guardian made is
+    // deleted: private tutorials and YouTube links, and shared ones not yet approved (generating,
+    // preview, pending review, rejected) — otherwise they'd linger with no owner (pending ones in
+    // the admin queue). Slides, jobs and learner links go with them (ON DELETE CASCADE); their
+    // image / audio files are removed from storage afterwards (best effort).
+    const { data: ownTutorials, error: tutListErr } = await supabaseAdmin
+      .from('tutorials')
+      .select('id, status, is_public')
+      .eq('created_by_guardian_id', user.id);
+    if (tutListErr) throw new Error(tutListErr.message);
+    const tutorialIds = (ownTutorials ?? [])
+      .filter(t => !(t.status === 'approved' && t.is_public))
+      .map(t => t.id);
+    const tutorialFiles: StoredFile[] = [];
+    if (tutorialIds.length > 0) {
+      const { data: frames } = await supabaseAdmin
+        .from('tutorial_frames')
+        .select('image_url, audio_url')
+        .in('tutorial_id', tutorialIds);
+      for (const f of frames ?? []) {
+        const img = storagePathFromUrl(f.image_url, IMAGE_BUCKET);
+        const aud = storagePathFromUrl(f.audio_url, AUDIO_BUCKET);
+        if (img) tutorialFiles.push({ bucket: IMAGE_BUCKET, path: img });
+        if (aud) tutorialFiles.push({ bucket: AUDIO_BUCKET, path: aud });
+      }
+      const { error: tutDeleteErr } = await supabaseAdmin.from('tutorials').delete().in('id', tutorialIds);
+      if (tutDeleteErr) throw new Error(tutDeleteErr.message);
+    }
+
     // Delete the guardians row directly first. This cascades to all of the
     // guardian's own data (and, via user_profiles' guardian_id cascade, to
     // their learner's data too), and — unlike auth.admin.deleteUser(), which
@@ -72,6 +103,9 @@ Deno.serve(async (req) => {
     // Now remove the guardian's own auth user.
     const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(user.id);
     if (deleteErr) throw new Error(deleteErr.message);
+
+    // Files of the deleted tutorials — a failed cleanup never fails the account deletion
+    if (tutorialFiles.length > 0) await removeFiles(supabaseAdmin, tutorialFiles, 'delete-guardian');
 
     return new Response(JSON.stringify({ ok: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

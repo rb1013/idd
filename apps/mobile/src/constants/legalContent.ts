@@ -195,7 +195,7 @@ export const LEGAL_CONTENT: Record<LegalSectionKey, LegalSectionContent> = {
         "t": "ul",
         "items": [
           "Review and update: edit your account and your learner’s profile in the app at any time.",
-          "Delete: go to Account → Delete account in guardian mode. This permanently deletes your account and your learner’s profile.",
+          "Delete: go to Account → Delete account in guardian mode. This permanently deletes your account and your learner’s profile. Tutorials you shared that were already approved stay in the shared library without your name, so other families can keep using them; your private tutorials and YouTube links, and shared tutorials not yet approved, are deleted.",
           "Reports: content you report, and content reported about you, is kept for moderation even if it is later edited or deleted, and even if either account is deleted. Reports are kept for as long as needed to review them and keep the community safe.",
           "Requests: email us at **coheartsupport@gmail.com** to access, correct, or delete information, or with any privacy question. We may need to verify your identity first."
         ]
@@ -929,6 +929,14 @@ export const LEGAL_CONTENT: Record<LegalSectionKey, LegalSectionContent> = {
       {
         "t": "p",
         "text": "In guardian mode, go to **Account → Delete account**. This permanently deletes your account and your learner’s profile, and can’t be undone."
+      },
+      {
+        "t": "h4",
+        "text": "What happens to my shared tutorials if I delete my account?"
+      },
+      {
+        "t": "p",
+        "text": "Shared tutorials that have already been approved **stay in the shared library**, so other families can keep using them. Your name is removed from them, so they no longer show who made them. Families who already added one of your tutorials for their learner keep it. Your private tutorials and YouTube links, and shared tutorials not yet approved, are deleted with your account."
       },
       {
         "t": "h3",
