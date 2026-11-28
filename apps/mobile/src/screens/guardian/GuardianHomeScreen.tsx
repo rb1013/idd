@@ -189,8 +189,16 @@ export default function GuardianHomeScreen() {
                 </View>
               )}
             </LinearGradient>
-            <AppText style={s.guardianName}>{guardian?.full_name ?? 'Guardian'}</AppText>
+            <AppText style={[s.guardianName, { flexShrink: 1 }]} numberOfLines={1}>{guardian?.full_name ?? 'Guardian'}</AppText>
           </View>
+          {/* Opens "Who's using Co-Heart?" (guardian / learner). Was the footer's 🏠 Home on this screen;
+              the footer now shows the standard 🗂️ Dashboard item like every other guardian screen. */}
+          {/* Rainbow border, same pattern as the tutorials page's Refresh button */}
+          <LinearGradient colors={[...BUTTERFLY_BORDER.colors]} start={BUTTERFLY_BORDER.start} end={BUTTERFLY_BORDER.end} style={s.switchUserBorder}>
+            <TouchableOpacity style={s.switchUserBtn} onPress={() => navigation.navigate('LearnerSelect')} activeOpacity={0.65}>
+              <AppText style={s.switchUserTxt}>Switch User</AppText>
+            </TouchableOpacity>
+          </LinearGradient>
         </View>
       </SafeAreaView>
 
@@ -428,11 +436,7 @@ export default function GuardianHomeScreen() {
         </View>
       </ScrollView>
 
-      <GuardianFloatingTabBar
-        homeIcon="🏠"
-        homeLabel="Home"
-        onHomePress={() => navigation.navigate('LearnerSelect')}
-      />
+      <GuardianFloatingTabBar />
     </View>
   );
 }
@@ -449,7 +453,7 @@ const s = StyleSheet.create({
     paddingHorizontal: SPACING.base,
     paddingVertical:  SPACING.md,
   },
-  guardianLeft: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  guardianLeft: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, flexShrink: 1, marginRight: SPACING.sm },   // shrinks so Switch User always fits
   avatarRing: {
     padding: BUTTERFLY_BORDER.width,
     borderRadius: 20 + BUTTERFLY_BORDER.width,
@@ -462,6 +466,10 @@ const s = StyleSheet.create({
   },
   avatarInitial: { ...TEXT_STYLE.label, color: NICO.primary, fontSize: FONT_SIZE.md },
   guardianName:  { ...TEXT_STYLE.bodyMedium, fontSize: FONT_SIZE.xl, fontWeight: FONT_WEIGHT.extraBold },
+  switchUserBorder: { padding: BUTTERFLY_BORDER.width, borderRadius: RADIUS.full },
+  // Same colour as the header behind it, so only the rainbow border shows
+  switchUserBtn:    { backgroundColor: NICO.background, borderRadius: RADIUS.full, paddingVertical: SPACING.xs, paddingHorizontal: SPACING.md },
+  switchUserTxt:    { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.bold, color: NICO.text },
 
   body:        { flex: 1, backgroundColor: NICO.background },
   bodyContent: { flexGrow: 1 },
