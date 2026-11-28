@@ -517,7 +517,8 @@ export default function EventsScreen() {
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                         activeOpacity={0.7}
                       >
-                        <AppText style={s.cardIconBtnTxt}>🗑️</AppText>
+                        {/* ✕ like Connections → Connected (disconnect), not 🗑️ */}
+                        <AppText style={s.cardIconBtnDeleteTxt}>✕</AppText>
                       </TouchableOpacity>
                     </View>
                     <View style={s.goingBadge}>
@@ -819,7 +820,9 @@ const s = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.75)',
     justifyContent: 'center', alignItems: 'center',
   },
-  cardIconBtnDelete: { backgroundColor: 'rgba(255,220,220,0.85)' },
+  // Delete: same look as the ✕ on Connections → Connected (light red circle, red border, red ✕)
+  cardIconBtnDelete:    { backgroundColor: NICO.errorLight, borderWidth: 1.5, borderColor: NICO.error },
+  cardIconBtnDeleteTxt: { fontSize: scale(FONT_SIZE.sm), color: NICO.error, fontWeight: FONT_WEIGHT.bold },
   cardIconBtnTxt:    { fontSize: scale(14) },
 
   filterPickerHdr: {

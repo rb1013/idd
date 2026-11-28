@@ -478,7 +478,7 @@ export default function DiscussionsScreen() {
                       <AppText style={s.categoryBadgeText}>{p.categoryLabel}</AppText>
                     </View>
                   ) : <View />}
-                  {/* 🚩 on other guardians' posts only (owners see ✏️ / 🗑️ on My Discussions) */}
+                  {/* 🚩 on other guardians' posts only (owners see ✏️ / ✕ on My Discussions) */}
                   {tab !== 'mine' && p.guardianId !== guardian?.id && (
                     <ReportFlag target={{ area: 'discussion_post', postId: p.id }} />
                   )}
@@ -496,7 +496,8 @@ export default function DiscussionsScreen() {
                         onPress={(e) => { e.stopPropagation(); deletePost(p); }}
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                       >
-                        <AppText style={s.cardActionIcon}>🗑️</AppText>
+                        {/* ✕ like Connections → Connected (disconnect), not 🗑️ */}
+                        <AppText style={s.cardActionDeleteIcon}>✕</AppText>
                       </TouchableOpacity>
                     </View>
                   )}
@@ -751,7 +752,9 @@ const s = StyleSheet.create({
     width: scale(28), height: scale(28), borderRadius: scale(14),
     backgroundColor: NICO.primaryLight, justifyContent: 'center', alignItems: 'center',
   },
-  cardActionBtnDanger: { backgroundColor: NICO.errorLight },
+  // Delete: same look as the ✕ on Connections → Connected (light red circle, red border, red ✕)
+  cardActionBtnDanger:  { backgroundColor: NICO.errorLight, borderWidth: 1.5, borderColor: NICO.error },
+  cardActionDeleteIcon: { fontSize: scale(FONT_SIZE.sm), color: NICO.error, fontWeight: FONT_WEIGHT.bold },
   cardActionIcon: { fontSize: scale(14) },
 
   // FAB
