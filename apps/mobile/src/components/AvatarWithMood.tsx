@@ -19,9 +19,13 @@ interface Props {
   /** 'overlay' (default) — small badge on the avatar's corner.
    *  'beside' — mood shown as its own same-size circle to the left of the avatar. */
   moodLayout?: 'overlay' | 'beside';
+  /** Overlay badge only, off by default (other screens unchanged). When on, the mood emoji always fits
+   *  its circle: drawn at 60% of the badge (not 70% — emoji are wider than their font size) and not
+   *  enlarged by the phone's text-size setting. Used on the learner Friends tiles. */
+  fitBadgeEmoji?: boolean;
 }
 
-export default function AvatarWithMood({ name, photo, size, mood, badgeSize, moodLayout = 'overlay' }: Props) {
+export default function AvatarWithMood({ name, photo, size, mood, badgeSize, moodLayout = 'overlay', fitBadgeEmoji = false }: Props) {
   const radius = size / 2;
 
   const avatar = photo ? (
@@ -60,7 +64,9 @@ export default function AvatarWithMood({ name, photo, size, mood, badgeSize, moo
             bottom: 0, right: 0,
           },
         ]}>
-          <Text style={{ fontSize: badge * 0.7, lineHeight: badge }}>{mood}</Text>
+          {fitBadgeEmoji
+            ? <Text allowFontScaling={false} style={{ fontSize: badge * 0.6, textAlign: 'center' }}>{mood}</Text>
+            : <Text style={{ fontSize: badge * 0.7, lineHeight: badge }}>{mood}</Text>}
         </View>
       )}
     </View>

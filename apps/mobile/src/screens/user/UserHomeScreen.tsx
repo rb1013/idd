@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View, TouchableOpacity, Pressable, StyleSheet,
-  Modal, Dimensions, ScrollView, Animated, StatusBar, ActivityIndicator, AppState,
+  Modal, Dimensions, ScrollView, StatusBar, ActivityIndicator, AppState,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -151,8 +151,6 @@ export default function UserHomeScreen() {
   const [activityProgress, setActivityProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
   const [scheduleItems, setScheduleItems] = useState<ScheduleItem[]>([]);
 
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
 
   // Re-render tick: now / upcoming / finished and "In x min" are worked out from the loaded start /
   // end times and the clock, so they're refreshed every minute without any network call.
@@ -205,23 +203,6 @@ export default function UserHomeScreen() {
   }, [loadToday]));
 
   const scheduleRows = classifySchedule(scheduleItems);
-  const hasNowClass = scheduleRows.some(r => r.state === 'now');
-
-  useEffect(() => {
-    if (hasNowClass) {
-      pulseLoop.current = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, { toValue: 0.3, duration: 700, useNativeDriver: true }),
-          Animated.timing(pulseAnim, { toValue: 1,   duration: 700, useNativeDriver: true }),
-        ])
-      );
-      pulseLoop.current.start();
-    } else {
-      pulseLoop.current?.stop();
-      pulseAnim.setValue(1);
-    }
-    return () => { pulseLoop.current?.stop(); };
-  }, [hasNowClass]);
 
   const firstName = activeUser?.name?.split(' ')[0] ?? 'there';
 
@@ -329,7 +310,8 @@ export default function UserHomeScreen() {
                 <View style={s.scheduleRight}>
                   {state === 'now' ? (
                     <View style={s.nowBadge}>
-                      <Animated.View style={[s.nowDot, { opacity: pulseAnim }]} />
+                      {/* Still dot — the pulse was removed (it kept the screen redrawing every frame during a class) */}
+                      <View style={s.nowDot} />
                       <AppText style={s.nowBadgeTxt}>Now</AppText>
                     </View>
                   ) : state === 'upcoming' ? (

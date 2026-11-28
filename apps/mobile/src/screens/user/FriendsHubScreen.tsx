@@ -204,7 +204,7 @@ export default function FriendsHubScreen() {
                     <AppText style={s.tileSpeakIcon}>🔊</AppText>
                   </TouchableOpacity>
                   <View style={s.tileAvatarWrap}>
-                    <AvatarWithMood name={friend.name} photo={friend.photo_url} size={scale(68)} mood={friend.current_mood} />
+                    <AvatarWithMood name={friend.name} photo={friend.photo_url} size={scale(68)} mood={friend.current_mood} fitBadgeEmoji />
                     {/* {online && <View style={s.onlineDot} />} — online dot disabled for learners */}
                   </View>
                   <AppText style={s.tileName} numberOfLines={2}>{friend.name}</AppText>
