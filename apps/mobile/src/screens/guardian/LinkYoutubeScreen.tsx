@@ -32,6 +32,8 @@ function extractVideoId(raw: string): string | null {
   return null;
 }
 
+const YOUTUBE_TITLE_MAX = 40;   // same as the AI tutorial name limit
+
 export default function LinkYoutubeScreen() {
   const navigation = useNavigation<NavProp>();
   const { guardian } = useAuth();
@@ -42,7 +44,8 @@ export default function LinkYoutubeScreen() {
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving]         = useState(false);
   const [videoId, setVideoId]       = useState<string | null>(null);
-  const [title, setTitle]           = useState('');
+  const [title, setTitle]           = useState('');   // guardian's own name for the video (mandatory)
+  const [youtubeTitle, setYoutubeTitle] = useState('');   // YouTube's title — shown for reference only
   const [thumbnail, setThumbnail]   = useState<string | null>(null);
   const [fetchError, setFetchError] = useState('');
 
@@ -61,7 +64,10 @@ export default function LinkYoutubeScreen() {
       if (!res.ok) throw new Error('Video not found or not embeddable.');
       const data = await res.json();
       setVideoId(id);
-      setTitle(data.title ?? '');
+      // The box starts empty: YouTube titles are often longer than the 40-character limit, and iOS
+      // won't let you edit a box filled past its maxLength. YouTube's title is shown as reference text.
+      setYoutubeTitle(data.title ?? '');
+      setTitle('');
       setThumbnail(data.thumbnail_url ?? null);
     } catch (e: any) {
       setFetchError(e.message ?? 'Could not load video info. Check the URL and try again.');
@@ -75,17 +81,21 @@ export default function LinkYoutubeScreen() {
     setUrl('');
     setVideoId(null);
     setTitle('');
+    setYoutubeTitle('');
     setThumbnail(null);
     setFetchError('');
   }
 
+  // Save needs both the URL and the guardian's title
+  const canSave = !!videoId && !!url.trim() && !!title.trim();
+
   async function handleSave() {
-    if (!videoId || !guardian) return;
+    if (!videoId || !guardian || !title.trim() || !url.trim()) return;
     setSaving(true);
     const embedUrl = `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&fs=0`;
     const { error } = await supabase.from('tutorials').insert({
-      title:                  title || 'YouTube Video',
-      display_name:           title || 'YouTube Video',
+      title:                  title.trim(),
+      display_name:           title.trim(),
       description:            'Linked YouTube video',
       category:               'YouTube',
       format:                 'video',
@@ -129,7 +139,7 @@ export default function LinkYoutubeScreen() {
               style={s.urlInput}
               value={url}
               onChangeText={v => { setUrl(v); setVideoId(null); setFetchError(''); }}
-              placeholder="https://www.youtube.com/watch?v=..."
+              placeholder="Paste YouTube shareable link"
               placeholderTextColor={NICO.textMuted}
               autoCapitalize="none"
               autoCorrect={false}
@@ -165,23 +175,26 @@ export default function LinkYoutubeScreen() {
             {thumbnail && (
               <Image source={{ uri: thumbnail }} style={s.thumbImage} resizeMode="cover" />
             )}
-            <AppText style={s.titleLabel}>Title (editable)</AppText>
+            {!!youtubeTitle && (
+              // YouTube's own title, for reference (not editable)
+              <AppText style={s.youtubeTitle} numberOfLines={2}>{youtubeTitle}</AppText>
+            )}
+            <AppText style={s.titleLabel}>Video Title<AppText style={s.required}> *</AppText></AppText>
             <LinearGradient colors={[...BUTTERFLY_BORDER.colors]} start={BUTTERFLY_BORDER.start} end={BUTTERFLY_BORDER.end} style={s.titleInputGradient}>
               <TextInput
                 style={s.titleInput}
                 value={title}
-                onChangeText={setTitle}
-                placeholder="Video title"
-                placeholderTextColor={NICO.textMuted}
-                maxLength={30}
+                onChangeText={t => setTitle(t.slice(0, YOUTUBE_TITLE_MAX))}
+                maxLength={YOUTUBE_TITLE_MAX}
               />
             </LinearGradient>
+            <AppText style={s.charCount}>{title.length}/{YOUTUBE_TITLE_MAX}</AppText>
             <AppText style={s.videoIdNote}>Video ID: {videoId}</AppText>
 
             <TouchableOpacity
-              style={[s.saveBtn, saving && s.btnDisabled]}
+              style={[s.saveBtn, (saving || !canSave) && s.btnDisabled]}
               onPress={handleSave}
-              disabled={saving}
+              disabled={saving || !canSave}
               activeOpacity={0.85}
             >
               {saving
@@ -197,7 +210,7 @@ export default function LinkYoutubeScreen() {
           <AppText style={s.infoTitle}>How this works</AppText>
           <AppText style={s.infoText}>• The video is not downloaded or stored — only the YouTube link is saved.</AppText>
           <AppText style={s.infoText}>• The video plays inside the Co-Heart app using YouTube's embedded player.</AppText>
-          <AppText style={s.infoText}>• Saved as private — visible only to you.</AppText>
+          <AppText style={s.infoText}>• Saved as private — visible only to you and your learner.</AppText>
           <AppText style={s.infoText}>• No admin review needed for YouTube links.</AppText>
           <AppText style={s.infoText}>• Only <AppText style={s.infoTextBold}>public</AppText> YouTube videos can be linked. Private, unlisted, or age-restricted videos will not work.</AppText>
         </View>
@@ -243,9 +256,11 @@ const s = StyleSheet.create({
   },
   closeBtnText: { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.black, color: NICO.text },
   thumbImage:   { width: '100%', height: width * 0.5, backgroundColor: NICO.background },
-  titleLabel:   { fontSize: FONT_SIZE.xs, fontWeight: FONT_WEIGHT.bold, color: NICO.textMuted, marginTop: SPACING.md, marginHorizontal: SPACING.base },
+  titleLabel:   { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.bold, color: NICO.text, marginTop: SPACING.md, marginHorizontal: SPACING.base },   // same look as the URL label
   titleInputGradient: { marginHorizontal: SPACING.base, marginTop: SPACING.xs, padding: BUTTERFLY_BORDER.width, borderRadius: RADIUS.md + BUTTERFLY_BORDER.width },
   titleInput: { ...INPUT.base, borderWidth: 0 },
+  youtubeTitle: { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.semiBold, color: NICO.textMuted, marginTop: SPACING.md, marginHorizontal: SPACING.base, lineHeight: 18 },
+  charCount:    { fontSize: FONT_SIZE.sm, color: NICO.text, fontWeight: FONT_WEIGHT.medium, alignSelf: 'flex-end', marginHorizontal: SPACING.base, marginTop: SPACING.xs },
   videoIdNote: { fontSize: FONT_SIZE.xs, color: NICO.textMuted, marginHorizontal: SPACING.base, marginTop: SPACING.xs },
   saveBtn:     { ...BTN_SIZE.lg, ...BTN_VARIANT.primary, margin: SPACING.base },
   saveBtnText: { color: NICO.textOnAccent, fontWeight: FONT_WEIGHT.extraBold, fontSize: FONT_SIZE.md },

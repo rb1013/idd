@@ -780,7 +780,7 @@ export default function GuardianTutorialsScreen() {
             >
               <View style={styles.quotaBar}>
                 <View style={styles.quotaHeader}>
-                  <AppText style={styles.quotaLabel}>Monthly quota</AppText>
+                  <AppText style={styles.quotaLabel}>Monthly quota for AI tutorials</AppText>
                   <AppText style={[styles.quotaCount, quota.used >= quota.limit && { color: NICO.error }]}>
                     {quota.used} / {quota.limit} used
                   </AppText>
@@ -791,6 +791,11 @@ export default function GuardianTutorialsScreen() {
                     backgroundColor: quota.used >= quota.limit ? NICO.error : NICO.primary,
                   }]} />
                 </View>
+                {/* Re-generating also counts (regenerate-tutorial); editing slides doesn't */}
+                <AppText style={styles.quotaHint}>
+                  <AppText style={styles.quotaHintIcon}>ⓘ </AppText>
+                  Re-generating a tutorial from preview also uses your quota. Instead, edit its slides to improve it — editing slides doesn't use your quota.
+                </AppText>
               </View>
             </LinearGradient>
           )}
@@ -825,6 +830,10 @@ export default function GuardianTutorialsScreen() {
               <AppText style={styles.createBody}>
                 Embed a YouTube video — plays inside the app.{' '}
                 <AppText style={styles.createBodyWarning}>⚠️ May show ads.</AppText>
+              </AppText>
+              {/* YouTube links don't count towards the monthly AI tutorial quota */}
+              <AppText style={styles.createBody}>
+                <AppText style={styles.pendingNoteAsterisk}>* </AppText>Monthly quota does not apply.
               </AppText>
             </View>
             <AppText style={styles.createChevron}>›</AppText>
@@ -925,6 +934,8 @@ const styles = StyleSheet.create({
   quotaCount:  { ...TEXT_STYLE.bodyMedium, color: NICO.primary },
   quotaTrack:  { height: 6, backgroundColor: NICO.border, borderRadius: RADIUS.full, overflow: 'hidden' },
   quotaFill:   { height: '100%', borderRadius: RADIUS.full },
+  quotaHint:     { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.semiBold, color: '#111827', lineHeight: 18 },   // darker than NICO.text
+  quotaHintIcon: { fontWeight: FONT_WEIGHT.black, color: '#991B1B' },   // dark red ⓘ
 
   // Tutorial list (My + Pending tabs)
   list: { padding: SPACING.base, gap: SPACING.md },

@@ -113,7 +113,7 @@ export default function CreateTutorialScreen() {
       {/* Quota pill */}
       {quota && (
         <View style={s.quotaPill}>
-          <AppText style={s.quotaLabel}>Monthly quota</AppText>
+          <AppText style={s.quotaLabel}>Monthly quota for AI tutorials</AppText>
           <AppText style={[s.quotaCount, quota.used >= quota.limit && { color: NICO.error }]}>
             {quota.used} / {quota.limit} used
           </AppText>

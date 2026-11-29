@@ -301,7 +301,7 @@ export default function TutorialPreviewScreen() {
   function regenerateTutorial() {
     Alert.alert(
       'Re-generate Tutorial',
-      'This will discard the current frames and generate the tutorial again using the same settings. This uses one of your monthly tutorial slots.',
+      'This will discard this tutorial & create a new one using the same prompt. It uses one tutorial from your monthly quota. Instead, you can edit the slides & improve it.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Re-generate', onPress: doRegenerateTutorial },

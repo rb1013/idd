@@ -261,6 +261,12 @@ export default function EditUserScreen({ navigation, route }: Props) {
                 ? <Image source={{ uri: photoSource }} style={styles.photo} />
                 : <AppText style={styles.photoText}>Tap to add photo</AppText>
               }
+              {/* ✏️ on the photo's corner so it's clear the photo can be changed (tapping anywhere works) */}
+              {photoSource && (
+                <View style={styles.photoEditBadge} pointerEvents="none">
+                  <AppText style={styles.photoEditIcon}>✏️</AppText>
+                </View>
+              )}
             </TouchableOpacity>
             <Field label="Name *" value={name} onChangeText={setName} placeholder="First name" maxLength={20} />
             <AppText style={styles.label}>Date of Birth<AppText style={styles.required}> *</AppText></AppText>
@@ -452,6 +458,14 @@ const styles = StyleSheet.create({
     alignSelf: 'center', marginBottom: SPACING.xl,
   },
   photo: { width: scale(100), height: scale(100), borderRadius: scale(50) },
+  photoEditBadge: {
+    position: 'absolute', right: 0, bottom: 0,
+    width: scale(32), height: scale(32), borderRadius: scale(16),
+    backgroundColor: NICO.surface, borderWidth: 1.5, borderColor: NICO.border,
+    justifyContent: 'center', alignItems: 'center',
+    ...SHADOW.sm,
+  },
+  photoEditIcon: { fontSize: scale(15) },
   photoText: { color: NICO.primary, fontSize: FONT_SIZE.base, textAlign: 'center' },
   label: { ...TEXT_STYLE.fieldLabel, marginBottom: SPACING.sm, marginTop: SPACING.base },
   required: { color: NICO.error, fontWeight: FONT_WEIGHT.black },
