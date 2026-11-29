@@ -107,6 +107,8 @@ export default function CreateTutorialScreen() {
       style={s.container}
       contentContainerStyle={s.content}
       keyboardShouldPersistTaps="handled"
+      // iOS: move the focused field above the keyboard
+      automaticallyAdjustKeyboardInsets
     >
       <RainbowDivider />
 
@@ -119,44 +121,6 @@ export default function CreateTutorialScreen() {
           </AppText>
         </View>
       )}
-
-      <View style={s.infoBanner}>
-        <AppText style={s.infoText}>
-          ℹ️  Shared tutorials are reviewed by an admin before becoming visible to other guardians from Library.
-          It is enabled by default below. If you want to create a private tutorial only for your learner then disable the toggle below.
-        </AppText>
-      </View>
-
-      {/* Share toggle — same row / toggle pattern as "Disable Messaging" on the guardian dashboard */}
-      <TouchableOpacity style={s.settingRow} onPress={() => setIsPublic(v => !v)} activeOpacity={0.8}>
-        <View style={s.settingInfo}>
-          <AppText style={s.settingLabel}>Share with other guardians</AppText>
-          <TouchableOpacity
-            onPress={() => setShowShareInfo(true)}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            activeOpacity={0.7}
-          >
-            <AppText style={s.infoIcon}>ⓘ</AppText>
-          </TouchableOpacity>
-        </View>
-        <View style={[s.toggle, isPublic && s.toggleOn]}>
-          <View style={[s.toggleThumb, isPublic && s.toggleThumbOn]} />
-        </View>
-      </TouchableOpacity>
-
-      <Modal visible={showShareInfo} transparent animationType="fade" onRequestClose={() => setShowShareInfo(false)}>
-        <TouchableOpacity style={s.infoOverlay} activeOpacity={1} onPress={() => setShowShareInfo(false)}>
-          <View style={s.infoCard} onStartShouldSetResponder={() => true}>
-            <AppText style={s.infoTitle}>Sharing</AppText>
-            <AppText style={s.infoBody}>
-              When approved, this tutorial will appear in the shared library for all guardians to use.
-            </AppText>
-            <TouchableOpacity style={s.infoDismiss} onPress={() => setShowShareInfo(false)} activeOpacity={0.8}>
-              <AppText style={s.infoDismissText}>Got it</AppText>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
 
       {/* Form card */}
       <View style={s.formCard}>
@@ -231,6 +195,46 @@ export default function CreateTutorialScreen() {
           <AppText style={s.charCount}>{displayName.length}/40</AppText>
         </FieldBlock>
       </View>
+
+      {/* Info + share toggle after the form (Tutorial Name sits higher, above the keyboard),
+          right before Create so the share choice is the last thing checked */}
+      <View style={s.infoBanner}>
+        <AppText style={s.infoText}>
+          ℹ️  Shared tutorials are reviewed by an admin before becoming visible to other guardians from Library.
+          It is enabled by default below. If you want to create a private tutorial only for your learner then disable the toggle below.
+        </AppText>
+      </View>
+
+      {/* Share toggle — same row / toggle pattern as "Disable Messaging" on the guardian dashboard */}
+      <TouchableOpacity style={s.settingRow} onPress={() => setIsPublic(v => !v)} activeOpacity={0.8}>
+        <View style={s.settingInfo}>
+          <AppText style={s.settingLabel}>Share with other guardians</AppText>
+          <TouchableOpacity
+            onPress={() => setShowShareInfo(true)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.7}
+          >
+            <AppText style={s.infoIcon}>ⓘ</AppText>
+          </TouchableOpacity>
+        </View>
+        <View style={[s.toggle, isPublic && s.toggleOn]}>
+          <View style={[s.toggleThumb, isPublic && s.toggleThumbOn]} />
+        </View>
+      </TouchableOpacity>
+
+      <Modal visible={showShareInfo} transparent animationType="fade" onRequestClose={() => setShowShareInfo(false)}>
+        <TouchableOpacity style={s.infoOverlay} activeOpacity={1} onPress={() => setShowShareInfo(false)}>
+          <View style={s.infoCard} onStartShouldSetResponder={() => true}>
+            <AppText style={s.infoTitle}>Sharing</AppText>
+            <AppText style={s.infoBody}>
+              When approved, this tutorial will appear in the shared library for all guardians to use.
+            </AppText>
+            <TouchableOpacity style={s.infoDismiss} onPress={() => setShowShareInfo(false)} activeOpacity={0.8}>
+              <AppText style={s.infoDismissText}>Got it</AppText>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Submit */}
       <TouchableOpacity
