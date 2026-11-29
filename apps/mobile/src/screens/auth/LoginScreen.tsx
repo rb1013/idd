@@ -8,6 +8,7 @@ import AppText from '../../components/AppText';
 import AppLogo, { BRAND_LOGO, BRAND_TAGLINE, BRAND_TAGLINE_STYLE } from '../../components/AppLogo';
 import ContentContainer from '../../components/ContentContainer';
 import LegalFooter from '../../components/LegalFooter';
+import IntroSlideshow from '../../components/IntroSlideshow';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { supabase } from '../../lib/supabase';
 import { saveGuardianCredentials } from '../../lib/biometricStore';
@@ -24,6 +25,7 @@ export default function LoginScreen({ navigation }: Props) {
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading]   = useState(false);
+  const [showIntro, setShowIntro] = useState(false);
 
   async function handleLogin() {
     if (!email || !password) { Alert.alert('Please fill in all fields'); return; }
@@ -124,13 +126,23 @@ export default function LoginScreen({ navigation }: Props) {
             <View style={s.dividerLine} />
           </View>
 
+          {/* Create Account: bold link; How Co-Heart works: purple button */}
           <TouchableOpacity
-            style={s.registerBox}
+            style={s.createLinkBtn}
             onPress={() => navigation.navigate('PrivacyConsent')}
-            activeOpacity={0.85}
+            activeOpacity={0.7}
+            accessibilityRole="link"
           >
-            <AppText style={s.registerHint}>Create your account to get started</AppText>
-            <AppText style={s.registerLink}>Create Account</AppText>
+            <AppText style={s.createLink}>Create Account</AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[s.colorBtn, { backgroundColor: NICO.purple, shadowColor: NICO.purple }]}
+            onPress={() => setShowIntro(true)}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+          >
+            <AppText style={s.colorBtnText}>✨ How Co-Heart works</AppText>
           </TouchableOpacity>
         </View>{/* form */}
         </ContentContainer>
@@ -138,6 +150,8 @@ export default function LoginScreen({ navigation }: Props) {
         {/* Privacy · Terms · Credits · Contact Us — readable before signing in */}
         <LegalFooter />
       </ScrollView>
+
+      <IntroSlideshow visible={showIntro} onClose={() => setShowIntro(false)} />
     </KeyboardAvoidingView>
   );
 }
@@ -197,15 +211,17 @@ const s = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: NICO.border },
   dividerText: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.extraBold, color: NICO.text },
 
-  registerBox: {
-    backgroundColor: NICO.background,
-    borderWidth:     1,
-    borderColor:     NICO.border,
-    borderRadius:    RADIUS.xl,
-    padding:         SPACING.base,
-    alignItems:      'center',
-    gap:             SPACING.sm,
+  // Create Account (teal) / How Co-Heart works (purple): solid colour buttons, same size as Sign In
+  colorBtn: {
+    ...BTN_SIZE.lg, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.md,
+    shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 4,
   },
-  registerHint: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.semiBold, color: NICO.text, textAlign: 'center' },
-  registerLink: { ...TEXT_STYLE.link },
+  colorBtnText: { ...TEXT_STYLE.buttonPrimary, color: NICO.textOnAccent },
+  // Light teal pill behind the bold link (still reads as a link, not a solid button)
+  createLinkBtn: {
+    alignSelf: 'center', marginBottom: SPACING.lg,
+    backgroundColor: NICO.tealLight, borderRadius: RADIUS.full,
+    paddingVertical: SPACING.sm, paddingHorizontal: SPACING.xl,
+  },
+  createLink:    { ...TEXT_STYLE.link, fontSize: FONT_SIZE.xl, fontWeight: FONT_WEIGHT.extraBold },
 });
