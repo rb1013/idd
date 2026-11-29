@@ -1,5 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { adminClient } from '../_shared/admin.ts';
+import { removeFiles } from '../_shared/tutorialStorage.ts';
+import { avatarFilesSafeToDelete } from '../_shared/avatars.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -39,7 +41,7 @@ serve(async (req) => {
     // Fetch profile
     const { data: profile, error: profileErr } = await supabaseAdmin
       .from('user_profiles')
-      .select('id, auth_user_id, guardian_id')
+      .select('id, auth_user_id, guardian_id, photo_url')
       .eq('id', learner_id)
       .single();
 
@@ -64,6 +66,15 @@ serve(async (req) => {
       .eq('id', learner_id);
 
     if (deleteErr) throw new Error(deleteErr.message);
+
+    // The learner's photo file — only if it really belongs to this learner's guardian
+    // (see _shared/avatars.ts). A failed cleanup never fails the deletion.
+    try {
+      const photoFiles = avatarFilesSafeToDelete([profile.photo_url], profile.guardian_id);
+      if (photoFiles.length > 0) await removeFiles(supabaseAdmin, photoFiles, 'delete-learner');
+    } catch (photoErr) {
+      console.error('[delete-learner] photo cleanup failed:', photoErr instanceof Error ? photoErr.message : String(photoErr));
+    }
 
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,

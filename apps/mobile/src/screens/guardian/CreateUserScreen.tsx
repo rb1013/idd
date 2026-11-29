@@ -215,9 +215,23 @@ export default function CreateUserScreen({ navigation }: Props) {
             <TouchableOpacity style={styles.photoPicker} onPress={pickPhoto}>
               {photoUri
                 ? <Image source={{ uri: photoUri }} style={styles.photo} />
-                : <AppText style={styles.photoText}>Tap to add photo</AppText>
+                : <AppText style={styles.photoInitial}>{name.trim()[0]?.toUpperCase() ?? ''}</AppText>
               }
             </TouchableOpacity>
+            {/* Edit Photo · Remove Photo with a photo, Add Photo without one (nothing is saved until the learner is created) */}
+            <View style={styles.photoLinks}>
+              <TouchableOpacity onPress={pickPhoto} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
+                <AppText style={styles.photoLink}>{photoUri ? 'Edit Photo' : 'Add Photo'}</AppText>
+              </TouchableOpacity>
+              {photoUri && (
+                <>
+                  <AppText style={styles.photoLinkDot}>·</AppText>
+                  <TouchableOpacity onPress={() => setPhotoUri(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
+                    <AppText style={[styles.photoLink, styles.photoLinkRemove]}>Remove Photo</AppText>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
 
             <Field label="Name *" value={name} onChangeText={setName} placeholder="First name" maxLength={20} />
             <AppText style={styles.label}>Date of Birth<AppText style={styles.required}> *</AppText></AppText>
@@ -408,10 +422,14 @@ const styles = StyleSheet.create({
     width: scale(100), height: scale(100), borderRadius: scale(50),
     backgroundColor: NICO.primaryLight,
     justifyContent: 'center', alignItems: 'center',
-    alignSelf: 'center', marginBottom: SPACING.xl,
+    alignSelf: 'center', marginBottom: SPACING.sm,
   },
   photo: { width: scale(100), height: scale(100), borderRadius: scale(50) },
-  photoText: { color: NICO.primary, fontSize: FONT_SIZE.base, textAlign: 'center' },
+  photoInitial: { fontSize: FONT_SIZE['3xl'], fontWeight: FONT_WEIGHT.black, color: NICO.primary },
+  photoLinks:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, marginBottom: SPACING.xl },
+  photoLink:       { ...TEXT_STYLE.link, fontWeight: FONT_WEIGHT.bold },
+  photoLinkRemove: { color: NICO.error },
+  photoLinkDot:    { color: NICO.textMuted, fontWeight: FONT_WEIGHT.bold },
   label: { ...TEXT_STYLE.fieldLabel, marginBottom: SPACING.sm, marginTop: SPACING.base },
   required: { color: NICO.error, fontWeight: FONT_WEIGHT.black },
   helperBox: {

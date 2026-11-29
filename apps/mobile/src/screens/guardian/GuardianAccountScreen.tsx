@@ -70,6 +70,28 @@ export default function GuardianAccountScreen() {
     }
   }
 
+  // Remove: clears the profile's photo_url so no screen shows it any more (the initial letter shows).
+  // The file itself stays in storage for now (deleting files needs a storage-rule change, planned later).
+  function confirmRemovePhoto() {
+    Alert.alert('Remove photo', 'Remove this photo?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove', style: 'destructive', onPress: async () => {
+          if (!guardian) return;
+          setUploading(true);
+          try {
+            const { error } = await supabase.from('guardians').update({ photo_url: null }).eq('id', guardian.id);
+            if (error) { Alert.alert('Remove failed', error.message); return; }
+            setPhotoUri(null);
+            await refreshGuardian();
+          } finally {
+            setUploading(false);
+          }
+        },
+      },
+    ]);
+  }
+
   function handleDeleteAccount() {
     Alert.alert(
       'Delete account',
@@ -122,14 +144,27 @@ export default function GuardianAccountScreen() {
               <AppText style={s.avatarInitial}>{guardian?.full_name[0]?.toUpperCase()}</AppText>
             </View>
           )}
-          <View style={s.avatarBadge}>
-            {uploading
-              ? <ActivityIndicator size={14} color={NICO.textOnAccent} />
-              : <AppText style={s.avatarBadgeIcon}>✏️</AppText>
-            }
-          </View>
+          {/* While saving: a spinner over the photo */}
+          {uploading && (
+            <View style={s.avatarBusy}>
+              <ActivityIndicator color={NICO.textOnAccent} />
+            </View>
+          )}
         </TouchableOpacity>
-        <AppText style={s.avatarHint}>Tap to change photo</AppText>
+        {/* Edit Photo · Remove Photo with a photo, Add Photo without one */}
+        <View style={s.photoLinks}>
+          <TouchableOpacity onPress={pickPhoto} disabled={uploading} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
+            <AppText style={[s.photoLink, uploading && s.photoLinkDisabled]}>{photoSource ? 'Edit Photo' : 'Add Photo'}</AppText>
+          </TouchableOpacity>
+          {photoSource && (
+            <>
+              <AppText style={s.photoLinkDot}>·</AppText>
+              <TouchableOpacity onPress={confirmRemovePhoto} disabled={uploading} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
+                <AppText style={[s.photoLink, s.photoLinkRemove, uploading && s.photoLinkDisabled]}>Remove Photo</AppText>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
 
         {/* Info card */}
         <View style={s.card}>
@@ -214,15 +249,15 @@ const s = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center',
   },
   avatarInitial: { fontSize: FONT_SIZE['3xl'], fontWeight: FONT_WEIGHT.black, color: NICO.primary },
-  avatarBadge: {
-    position: 'absolute', bottom: 0, right: 0,
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: NICO.primary,
-    justifyContent: 'center', alignItems: 'center',
-    borderWidth: 2, borderColor: NICO.screenBg,
+  avatarBusy: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 48,
+    backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', alignItems: 'center',
   },
-  avatarBadgeIcon: { fontSize: 13 },
-  avatarHint: { ...TEXT_STYLE.hint, textAlign: 'center', marginBottom: SPACING.xl },
+  photoLinks:        { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, marginTop: SPACING.xs, marginBottom: SPACING.xl },
+  photoLink:         { ...TEXT_STYLE.link, fontWeight: FONT_WEIGHT.bold },
+  photoLinkRemove:   { color: NICO.error },
+  photoLinkDisabled: { opacity: 0.4 },
+  photoLinkDot:      { color: NICO.textMuted, fontWeight: FONT_WEIGHT.bold },
 
   card:    { backgroundColor: NICO.surface, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: NICO.border, ...SHADOW.sm },
   divider: { height: 1, backgroundColor: NICO.border },

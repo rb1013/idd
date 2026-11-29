@@ -132,15 +132,23 @@ export default function RegisterScreen() {
           ) : (
             <View style={styles.photoPlaceholder}>
               <AppText style={styles.photoPlaceholderEmoji}>📷</AppText>
-              <AppText style={styles.photoPlaceholderText}>Add photo</AppText>
-            </View>
-          )}
-          {photoUri && (
-            <View style={styles.photoEditBadge}>
-              <AppText style={styles.photoEditEmoji}>✏️</AppText>
             </View>
           )}
         </TouchableOpacity>
+        {/* Edit Photo · Remove Photo with a photo, Add Photo without one (saved with the account) */}
+        <View style={styles.photoLinks}>
+          <TouchableOpacity onPress={pickPhoto} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
+            <AppText style={styles.photoLink}>{photoUri ? 'Edit Photo' : 'Add Photo'}</AppText>
+          </TouchableOpacity>
+          {photoUri && (
+            <>
+              <AppText style={styles.photoLinkDot}>·</AppText>
+              <TouchableOpacity onPress={() => setPhotoUri(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button">
+                <AppText style={[styles.photoLink, styles.photoLinkRemove]}>Remove Photo</AppText>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
 
         <AppText style={styles.label}>Full Name<AppText style={styles.required}> *</AppText></AppText>
         <TextInput
@@ -334,7 +342,7 @@ const styles = StyleSheet.create({
   sublabel:  { fontSize: FONT_SIZE.sm, color: NICO.textMuted, marginBottom: SPACING.sm, marginTop: -2 },
 
   photoPicker: {
-    alignSelf: 'center', marginBottom: SPACING['2xl'], position: 'relative',
+    alignSelf: 'center', marginBottom: SPACING.sm, position: 'relative',   // links sit just below
   },
   photoPreview: {
     width: scale(100), height: scale(100), borderRadius: scale(50),
@@ -347,15 +355,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center', alignItems: 'center', gap: 4,
   },
   photoPlaceholderEmoji: { fontSize: scale(28) },
-  photoPlaceholderText:  { fontSize: FONT_SIZE.sm, color: NICO.textMuted, fontWeight: FONT_WEIGHT.semiBold },
-  photoEditBadge: {
-    position: 'absolute', bottom: 2, right: 2,
-    backgroundColor: NICO.primary,
-    width: scale(28), height: scale(28), borderRadius: scale(14),
-    justifyContent: 'center', alignItems: 'center',
-    borderWidth: 2, borderColor: '#fff',
-  },
-  photoEditEmoji: { fontSize: FONT_SIZE.base },
+  photoLinks:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACING.sm, marginBottom: SPACING.lg },
+  photoLink:       { ...TEXT_STYLE.link, fontWeight: FONT_WEIGHT.bold },
+  photoLinkRemove: { color: NICO.error },
+  photoLinkDot:    { color: NICO.textMuted, fontWeight: FONT_WEIGHT.bold },
 
   input: {
     backgroundColor: NICO.surface, borderWidth: 1.5, borderColor: NICO.border,

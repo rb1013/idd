@@ -1,5 +1,6 @@
 import { adminClient } from '../_shared/admin.ts';
 import { IMAGE_BUCKET, AUDIO_BUCKET, StoredFile, storagePathFromUrl, removeFiles } from '../_shared/tutorialStorage.ts';
+import { avatarFilesSafeToDelete } from '../_shared/avatars.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -49,8 +50,13 @@ Deno.serve(async (req) => {
     // before we cascade the profile away, same pattern as delete-learner.
     const { data: learners } = await supabaseAdmin
       .from('user_profiles')
-      .select('auth_user_id')
+      .select('auth_user_id, photo_url')
       .eq('guardian_id', user.id);
+
+    // Profile photos (guardian's own + learner's): read the URLs now; the files are deleted once the
+    // account is gone, and only if they really belong to this guardian (see _shared/avatars.ts)
+    const { data: guardianRow } = await supabaseAdmin.from('guardians').select('photo_url').eq('id', user.id).maybeSingle();
+    const photoUrls = [guardianRow?.photo_url, ...(learners ?? []).map(l => l.photo_url)];
 
     for (const learner of learners ?? []) {
       if (learner.auth_user_id) {
@@ -104,8 +110,14 @@ Deno.serve(async (req) => {
     const { error: deleteErr } = await supabaseAdmin.auth.admin.deleteUser(user.id);
     if (deleteErr) throw new Error(deleteErr.message);
 
-    // Files of the deleted tutorials — a failed cleanup never fails the account deletion
+    // Files of the deleted tutorials and the profile photos — a failed cleanup never fails the account deletion
     if (tutorialFiles.length > 0) await removeFiles(supabaseAdmin, tutorialFiles, 'delete-guardian');
+    try {
+      const photoFiles = avatarFilesSafeToDelete(photoUrls, user.id);
+      if (photoFiles.length > 0) await removeFiles(supabaseAdmin, photoFiles, 'delete-guardian');
+    } catch (photoErr) {
+      console.error('[delete-guardian] photo cleanup failed:', photoErr instanceof Error ? photoErr.message : String(photoErr));
+    }
 
     return new Response(JSON.stringify({ ok: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
